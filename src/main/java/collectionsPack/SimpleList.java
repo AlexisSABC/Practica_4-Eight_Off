@@ -1,5 +1,7 @@
 package collectionsPack;
 
+import logicPack.Card;
+
 public class SimpleList<T> {
     private SimpleNode<T> start;
 
@@ -66,13 +68,72 @@ public class SimpleList<T> {
         return item;
     }
 
+    //Eliminar un elemento de la lista
+    public T remove(int index) {
+        SimpleNode<T> current = start;
+        T item = null;
+
+        if (index == 0) {
+            item = start.getData();
+            start = start.getNext();
+        } else {
+            SimpleNode<T> prev = null;
+            for (int i = 0; i < index; i++) {
+                prev = current;
+                current = current.getNext();
+            }
+            item = current.getData();
+            prev.setNext(current.getNext());
+        }
+
+        return item;
+    }
+
+    //Devolver un elemento cualquiera
+    public T getItem(int index){
+        T item = null;
+
+        if(start != null){
+            SimpleNode<T> n = start;
+            for(int i = 0; i <= index; i++){
+                item = n.getData();
+                n = n.getNext();
+            }
+        }
+
+        return item;
+    }
+
+    //Devolver el dato del primer item
+    public T getStart(){
+        return start.getData();
+    }
+
+    //Devolver primer item
+    public SimpleNode<T> getFirstNode(){
+        return start;
+    }
+
+    //Longitud de lista
+    public int size(){
+        int size = 0;
+
+        SimpleNode<T> n = start;
+        while(n != null){
+            size++;
+            n = n.getNext();
+        }
+
+        return size;
+    }
+
     @Override
     public String toString(){
         String allData = "";
 
         SimpleNode<T> n = start;
         while(n != null){
-            allData =  allData + n.getData() + "\n";
+            allData =  allData + n.getData() + " ";
             n = n.getNext();
         }
 
