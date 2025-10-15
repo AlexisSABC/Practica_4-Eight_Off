@@ -4,7 +4,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 
-public class BuildGameMenus extends BuildGameWindow {
+public class BuildAllGame extends BuildGameWindow {
     //Atributos graficos
     private Label mainLabel;
     private Button moveButton;
@@ -50,7 +50,7 @@ public class BuildGameMenus extends BuildGameWindow {
     private Button resvFoundConfirmButton;
 
     //Inicializar clase padre e hija
-    public BuildGameMenus() {
+    public BuildAllGame() {
         //Clase padre
         super();
 
@@ -89,9 +89,14 @@ public class BuildGameMenus extends BuildGameWindow {
         });
 
         hintButton.setOnAction(e -> {
+            gameLogic.giveHint();
         });
 
         undoButton.setOnAction(e -> {
+            gameLogic.undoLastAction();
+            updateVisualFoundation();
+            updateVisualTableau();
+            updateVisualReserve();
         });
     }
 
@@ -227,6 +232,14 @@ public class BuildGameMenus extends BuildGameWindow {
             gameLogic.moveTableauToTableau(bTOriginBox.getValue() - 1, bTDestinyBox.getValue() - 1);
             showMainMenu();
             hideBetweenTabs();
+
+            updateVisualTableau();
+
+            //Determinar si el juego ha terminado
+            if(gameLogic.isGameOver()){
+                endLabel.setVisible(true);
+                hideMainMenu();
+            }
         });
     }
 
@@ -289,6 +302,15 @@ public class BuildGameMenus extends BuildGameWindow {
             gameLogic.moveTableauToReserve(tabRevOriginBox.getValue() - 1, tabRevDestinyBox.getValue() - 1);
             showMainMenu();
             hideTabToReserve();
+
+            updateVisualTableau();
+            updateVisualReserve();
+
+            //Determinar si el juego ha terminado
+            if(gameLogic.isGameOver()){
+                endLabel.setVisible(true);
+                hideMainMenu();
+            }
         });
     }
 
@@ -351,6 +373,15 @@ public class BuildGameMenus extends BuildGameWindow {
             gameLogic.moveReserveToTableau(revTabOriginBox.getValue() - 1, revTabDestinyBox.getValue() - 1);
             showMainMenu();
             hideReserveToTab();
+
+            updateVisualReserve();
+            updateVisualTableau();
+
+            //Determinar si el juego ha terminado
+            if(gameLogic.isGameOver()){
+                endLabel.setVisible(true);
+                hideMainMenu();
+            }
         });
     }
 
@@ -404,6 +435,15 @@ public class BuildGameMenus extends BuildGameWindow {
             gameLogic.moveTableauToFoundation(tabFoundOriginBox.getValue() - 1);
             showMainMenu();
             hideTabToFound();
+
+            updateVisualTableau();
+            updateVisualFoundation();
+
+            //Determinar si el juego ha terminado
+            if(gameLogic.isGameOver()){
+                endLabel.setVisible(true);
+                hideMainMenu();
+            }
         });
     }
 
@@ -453,6 +493,15 @@ public class BuildGameMenus extends BuildGameWindow {
             gameLogic.moveReserveToFoundation(resvFoundOriginBox.getValue() - 1);
             showMainMenu();
             hideResvToFound();
+
+            updateVisualReserve();
+            updateVisualFoundation();
+
+            //Determinar si el juego ha terminado
+            if(gameLogic.isGameOver()){
+                endLabel.setVisible(true);
+                hideMainMenu();
+            }
         });
     }
 

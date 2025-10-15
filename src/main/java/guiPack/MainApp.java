@@ -16,7 +16,7 @@ public class MainApp extends Application {
         System.out.println("Iniciando juego logico");
 
         //Objeto constructor de ventana
-        BuildGameMenus builder = new BuildGameMenus();
+        BuildAllGame builder = new BuildAllGame();
 
         Pane root = builder.getPane();
         root.setStyle("-fx-background-color: green;");

@@ -1,20 +1,20 @@
 package guiPack;
 
-import javafx.application.Platform;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import logicPack.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 public class BuildGameWindow {
     //Elemento logico
     protected EightOffLogic gameLogic;
+    protected Label endLabel;
 
     //Colecciones de precargas
     private HashMap<String, Image> preloadedCards;
@@ -46,9 +46,21 @@ public class BuildGameWindow {
         prepareFoundationViews();
         prepareReserveViews();
         prepareTableauViews();
+        prepareEndMessage();
 
-        //Ejecutar hilo de actualizacion de ventana
-        updateAllBases();
+        //Actualizar ventana
+        updateVisualReserve();
+        updateVisualTableau();
+        updateVisualFoundation();
+    }
+
+    //Preparar mensaje de fin de juego
+    private void prepareEndMessage(){
+        endLabel = new LabelBase(300, 50, 840, 480).getLabel();
+        endLabel.setText("FIN DEL JUEGO");
+        endLabel.setFont(Font.font("Arial", FontWeight.BOLD, 34));
+        endLabel.setVisible(false);
+        root.getChildren().add(endLabel);
     }
 
     //Precargar imagenes de cartas, foundations y bases
@@ -129,65 +141,52 @@ public class BuildGameWindow {
         }
     }
 
-    //Actualizar toda la ventana
-    private void updateAllBases(){
-        //Crear hilo
-        ScheduledExecutorService executer = Executors.newScheduledThreadPool(1);
-        Runnable all = new Runnable(){
-            @Override
-            public void run(){
-                Platform.runLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        //Actualizar Fundation
-                        for(int i = 0; i < 4; i++){
-                            Foundation f = gameLogic.getFoundations().getFoundations().get(i);
-                            if(f.size() > 0){
-                                foundationsView.get(i).setImage(preloadedCards.get(f.getLastCard().getImageID()));
-                            }else{
-                                foundationsView.get(i).setImage(preloadedBases.get(f.getSuit()));
-                            }
-                        }
-
-                        //Actualizar Reserve
-                        for(int i = 0; i < 8; i++){
-                            Card card = gameLogic.getReserve().getCard(i);
-                            if(card != null){
-                                reserveViews.get(i).setImage(preloadedCards.get(card.getImageID()));
-                            }else{
-                                reserveViews.get(i).setImage(preloadedBases.get("Empty"));
-                            }
-                        }
-
-                        //Actualizar Tableau
-                        for(int i = 0; i < 8; i++){
-                            Tableau t = gameLogic.getTableaus().getTableau(i);
-                            if(t.size() > 0){
-                                for(int j = 0; j < 13; j++){
-                                    if(j < t.size()){
-                                        tableauViews.get(i).get(j).setImage(preloadedCards.get(t.getCard(j).getImageID()));
-                                    }else{
-                                        tableauViews.get(i).get(j).setImage(null);
-                                    }
-                                }
-                            }else{
-                                for(int j = 0; j < 13; j++){
-                                    if(j == 0){
-                                        tableauViews.get(i).get(j).setImage(preloadedBases.get("Empty"));
-                                    }else{
-                                        tableauViews.get(i).get(j).setImage(null);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-
-                //Seguir flujo de tiempo
-                executer.schedule(this, (int) 100, TimeUnit.MILLISECONDS);
+    //Actualizar Reserve
+    protected void updateVisualReserve(){
+        for(int i = 0; i < 8; i++){
+            Card card = gameLogic.getReserve().getCard(i);
+            if(card != null){
+                reserveViews.get(i).setImage(preloadedCards.get(card.getImageID()));
+            }else{
+                reserveViews.get(i).setImage(preloadedBases.get("Empty"));
             }
-        };
-        executer.schedule(all, 0, TimeUnit.SECONDS);
+        }
+    }
+
+    //Actualizar Tableau
+    protected void updateVisualTableau(){
+        for(int i = 0; i < 8; i++){
+            Tableau t = gameLogic.getTableaus().getTableau(i);
+            if(t.size() > 0){
+                for(int j = 0; j < 13; j++){
+                    if(j < t.size()){
+                        tableauViews.get(i).get(j).setImage(preloadedCards.get(t.getCard(j).getImageID()));
+                    }else{
+                        tableauViews.get(i).get(j).setImage(null);
+                    }
+                }
+            }else{
+                for(int j = 0; j < 13; j++){
+                    if(j == 0){
+                        tableauViews.get(i).get(j).setImage(preloadedBases.get("Empty"));
+                    }else{
+                        tableauViews.get(i).get(j).setImage(null);
+                    }
+                }
+            }
+        }
+    }
+
+    //Actualizar Foundation
+    protected void updateVisualFoundation(){
+        for(int i = 0; i < 4; i++){
+            Foundation f = gameLogic.getFoundations().getFoundations().get(i);
+            if(f.size() > 0){
+                foundationsView.get(i).setImage(preloadedCards.get(f.getLastCard().getImageID()));
+            }else{
+                foundationsView.get(i).setImage(preloadedBases.get(f.getSuit()));
+            }
+        }
     }
 
     //Devolver Pane

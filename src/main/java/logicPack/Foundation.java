@@ -33,6 +33,11 @@ public class Foundation {
         return cards.getItem(cards.size() - 1);
     }
 
+    //Eliminar la ultima carta
+    public Card removeLastCard(){
+        return cards.removeEnd();
+    }
+
     //Mosrar cartas como lista
     @Override
     public String toString(){
