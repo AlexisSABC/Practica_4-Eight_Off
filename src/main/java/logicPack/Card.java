@@ -33,20 +33,20 @@ public class Card implements Comparable<Card>{
         //Mostrar figura de carta
         String icon = "";
         switch(suit){
-            case "Pica":
-                icon = "\u001B[30m" + "♠" + "\u001B[0m";
+            case "Pica": //Rojo: [31m - Negro: [30m - Restaurar: [0m
+                icon = "♠";
                 break;
 
             case "Corazon":
-                icon = "\u001B[31m" + "♥" + "\u001B[0m";
+                icon = "♥";
                 break;
 
             case "Trebol":
-                icon = "\u001B[30m" + "♣" + "\u001B[0m";
+                icon = "♣";
                 break;
 
             case "Diamante":
-                icon = "\u001B[31m" + "♦" + "\u001B[0m";
+                icon = "♦";
                 break;
         }
 

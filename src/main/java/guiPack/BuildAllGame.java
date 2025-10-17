@@ -1,8 +1,10 @@
 package guiPack;
 
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Alert.AlertType;
 
 public class BuildAllGame extends BuildGameWindow {
     //Atributos graficos
@@ -89,7 +91,7 @@ public class BuildAllGame extends BuildGameWindow {
         });
 
         hintButton.setOnAction(e -> {
-            gameLogic.giveHint();
+            showHint(gameLogic.giveHint());
         });
 
         undoButton.setOnAction(e -> {
@@ -519,5 +521,43 @@ public class BuildAllGame extends BuildGameWindow {
         resvFoundOriginLabel.setVisible(true);
         resvFoundOriginBox.setVisible(true);
         resvFoundConfirmButton.setVisible(true);
+    }
+
+    //Mostrar pista en cuadro de dialogo
+    private void showHint(String data){
+        //Descomoner datos
+        String[] recovered = data.split(",");
+
+        //Construir mensaje
+        if(recovered[0] != "0"){
+            String hintMessage = "";
+            switch(recovered[0]){
+                case "1":
+                    hintMessage = "Mueve " + recovered[1] + " de Reserva a Foundation";
+                    break;
+
+                case "2":
+                    hintMessage = "Mueve " + recovered[1] + " de Tableau a Foundation";
+                    break;
+
+                case "3":
+                    hintMessage = "Mueve " + recovered[1] + " a Reserve (o a otro Tableau)";
+                    break;
+
+                case "4":
+                    hintMessage = "Puesdes mover " + recovered[1] + " a otro Tableau (o Reserve)";
+                    break;
+
+                case "5":
+                    hintMessage = "Trata de despejar el Tableau " + recovered[1];
+                    break;
+            }
+
+            //Construir ventana
+            Alert hintWindow = new Alert(AlertType.INFORMATION);
+            hintWindow.setTitle("Pista - Eight Off");
+            hintWindow.setHeaderText(hintMessage);
+            hintWindow.showAndWait();
+        }
     }
 }

@@ -4,6 +4,9 @@ import collectionsPack.DoubleCircleList;
 import collectionsPack.SimpleNode;
 import collectionsPack.Stack;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Random;
 
 public class EightOffLogic {
@@ -160,6 +163,7 @@ public class EightOffLogic {
 
         //Determinar si el juego ha terminado
         analyzeIfFoundationsFilled();
+        existeMovements();
     }
 
     //Mover carta de Tableau a Reserve
@@ -181,6 +185,7 @@ public class EightOffLogic {
 
         //Determinar si el juego ha terminado
         analyzeIfFoundationsFilled();
+        existeMovements();
     }
 
     //Mover carta de Reserve a Tableau
@@ -212,6 +217,7 @@ public class EightOffLogic {
 
         //Determinar si el juego ha terminado
         analyzeIfFoundationsFilled();
+        existeMovements();
     }
 
     //Mover carta de Tableau a Foundation
@@ -248,6 +254,7 @@ public class EightOffLogic {
 
         //Determinar si el juego ha terminado
         analyzeIfFoundationsFilled();
+        existeMovements();
     }
 
     //Mover de Reserve a Foundation
@@ -287,6 +294,7 @@ public class EightOffLogic {
 
         //Determinar si el juego ha terminado
         analyzeIfFoundationsFilled();
+        existeMovements();
     }
 
     //Deshacer accion
@@ -376,16 +384,323 @@ public class EightOffLogic {
     }
 
     //Dar una pista
-    public int giveHint(){
-        int hint = 0;
+    public String giveHint(){
+        String data = "0";
+
+        //Determinar actividad que se puede realizar
+        data = canMoveReserveToFoundation();
+        if(data.equals("0")){
+            data = canMoveTableauToFoundation();
+            if(data.equals("0")){
+                data = clearTableauToNextCard();
+                if(data.equals("0")){
+                    data = cardMustBeMovedToReserve();
+                    if(data.equals("0")){
+                        data = cardMustBeMovedToTableau();
+                    }
+                }
+            }
+        }
 
         System.out.println("Pista dada");
-        return hint;
+        return data;
     }
 
     //Determinar si se puede mover una carta de Reserve a Foundation
-    private boolean canMoveReserveToFoundation(){
-        boolean movible = false;
-        return movible;
+    private String canMoveReserveToFoundation(){
+        String data = "0";
+
+        if(reserve.getSize() > 0){
+            for(int i = 0; i < 8; i++){ //Recorrer Reserve
+                Card card = reserve.getCard(i);
+                if(card != null){
+                    for(int y = 0; y < 4; y++){ //Recorrer Foundations
+                        Foundation found = foundations.getFoundations().get(y);
+
+                        //Recomendar mover un As si lo hay
+                        if(found.size() == 0){
+                            if ((card.getSuit().equals(found.getSuit())) && (card.getValor() == 1)) {
+                                data = "1," + card;
+                                break;
+                            }
+                        }
+
+                        //Recomendar mover una carta al Foundation si no hay As
+                        if(found.size() > 0){
+                            if(((card.getValor() - found.getLastCard().getValor()) == 1) && (found.getSuit().equals(card.getSuit()))){
+                                data = "1," + card;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return data;
+    }
+
+    //Determinar si se puede mover una carta de Tableau a Foundation
+    private String canMoveTableauToFoundation(){
+        String data = "0";
+
+        //Recorrer todos los tableaus
+        for(int i = 0; i < 8; i++){
+            Card card = tableaus.getTableau(i).getCard(tableaus.getTableau(i).size() - 1);
+
+            if(card != null){
+                //Recorrer foundations
+                for(int y = 0; y < 4; y++){
+                    Foundation found = foundations.getFoundations().get(y);
+
+                    //Recomendar mover un As si lo hay
+                    if(found.size() == 0){
+                        if ((card.getSuit().equals(found.getSuit())) && (card.getValor() == 1)) {
+                            data = "2," + card;
+                            break;
+                        }
+                    }
+
+                    //Recomendar mover una carta al Foundation si no hay As
+                    if(found.size() > 0){
+                        if(((card.getValor() - found.getLastCard().getValor()) == 1) && (found.getSuit().equals(card.getSuit()))){
+                            data = "2," + card;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        return data;
+    }
+
+    //Indicar que se debe mover una carta de Tableau a Reserve
+    public String cardMustBeMovedToReserve(){
+        String data = "0";
+
+        //Recorrer tableaus
+        for(int i = 0; i < 8; i++){
+            boolean endAll = false;
+            Tableau tab = tableaus.getTableau(i);
+
+            //Determinar si hay almenos dos cartas
+            if(tab.size() >= 2){
+                Card first = tab.getCard(tab.size() - 1);
+                Card second = tab.getCard(tab.size() - 2);
+
+                //Recorrer foundations
+                for(int y = 0; y < 4; y++){
+                    Foundation found = foundations.getFoundations().get(y);
+
+                    //Determinar si la segunda carta se puede mover a foundation
+                    boolean canAnalyzeA = false;
+                    if(found.size() == 0){
+                        if((second.getSuit().equals(found.getSuit())) && (second.getValor() == 1)) {
+                            canAnalyzeA = true;
+                        }
+                    }
+
+                    //Determinar si la primera carta se puede mover a Reserve o Tableau
+                    if(canAnalyzeA){
+                        if(reserve.getSize() < 8){
+                            data = "3," + first;
+                            endAll = true;
+                        }else{
+                            for(int z = 0; z < 8; z++){
+                                if(tableaus.getTableau(z).size() > 0){
+                                    if(tableaus.getTableau(z).getCard(tableaus.getTableau(z).size() - 1).getSuit().equals(first.getSuit())){
+                                        if(first.getValor() - tableaus.getTableau(z).getCard(tableaus.getTableau(z).size() - 1).getValor() == 1){
+                                            data = "3," + first;
+                                            endAll = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if(endAll){
+                        break;
+                    }
+
+                    //Analizar si la segunda carta es sucesor en algun foundation
+                    if(canAnalyzeA == false){
+                        boolean canAnalizeB = false;
+                        if(found.size() > 0){
+                            if((second.getSuit().equals(found.getSuit())) && (second.getValor() - found.getLastCard().getValor() == 1)){
+                                canAnalizeB = true;
+                            }
+                        }
+
+                        //Determinar si la primera carta se puede mover a otro tableau o reserve
+                        if(canAnalizeB){
+                            if(reserve.getSize() < 8){
+                                data = "3," + first;
+                                endAll = true;
+                            }else{
+                                for(int z = 0; z < 8; z++){
+                                    if(tableaus.getTableau(z).size() > 0){
+                                        if(tableaus.getTableau(z).getCard(tableaus.getTableau(z).size() - 1).getSuit().equals(first.getSuit())){
+                                            if(first.getValor() - tableaus.getTableau(z).getCard(tableaus.getTableau(z).size() - 1).getValor() == 1){
+                                                data = "3," + first;
+                                                endAll = true;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if(endAll){
+                        break;
+                    }
+                }
+            }
+
+            if(endAll){
+                break;
+            }
+        }
+
+        return data;
+    }
+
+    //Mover carta a otro tableau
+    public String cardMustBeMovedToTableau(){
+        String data = "0";
+
+        //Recorrer tableau de origen
+        boolean canMove = false;
+        for(int i = 0; i < 8; i++){
+            Card card = tableaus.getTableau(i).getCard(tableaus.getTableau(i).size() - 1);
+
+            //Recorrer tableaus para verificar si se puede mover carta
+            for(int y = 0; y < 8; y++){
+                Tableau tab = tableaus.getTableau(y);
+
+                //Determinar si se puede colorcar la carta
+                if(tab.size() == 0){
+                    data = "4," + card;
+                    canMove = true;
+                }else{
+                    if(tab.getCard(tab.size() - 1).getSuit().equals(card.getSuit())){
+                       if(tab.getCard(tab.size() - 1).getValor() - card.getValor() == 1){
+                           data = "4," + card;
+                           canMove = true;
+                       }
+                    }
+                }
+
+                if(canMove){
+                    break;
+                }
+            }
+
+            if(canMove){
+                break;
+            }
+        }
+
+        return data;
+    }
+
+    //Deterctar la posible carta a despejar
+    public String clearTableauToNextCard(){
+        String data = "0";
+        ArrayList<Integer> lessValorCards = new ArrayList<>();
+        ArrayList<String> lessValorSuits = new ArrayList<>();
+
+        //Iterar sobre cada tableau para obtener la carta de menor valor
+        for(int i = 0; i < 8; i++){
+            Tableau tab = tableaus.getTableau(i);
+            if(tab.size() == 0){
+                lessValorCards.add(0);
+            }else{
+                int lessValor = 100;
+                String lessSuit = "";
+                for(int y = 0; y < tab.size(); y++){
+                    if(tab.getCard(y).getValor() <= lessValor){
+                        lessValor = tab.getCard(y).getValor();
+                        lessSuit = tab.getCard(y).getSuit();
+                    }
+                }
+                lessValorCards.add(lessValor);
+                lessValorSuits.add(lessSuit);
+            }
+        }
+
+        //Crear lista con indices de cartas de menor a mayor valor
+        ArrayList<Integer> sortedIndexes = new ArrayList<>();
+        for(int i = 0; i < lessValorCards.size(); i++){
+            sortedIndexes.add(i);
+        }
+        sortedIndexes.sort(Comparator.comparingInt(lessValorCards::get));
+
+        //Determinar cuantas cartas hay antes de la carta de menor valor
+        ArrayList<Integer> beforeCards = new ArrayList<>();
+        for(int i = 0; i < 8; i++){
+            Tableau tab = tableaus.getTableau(sortedIndexes.get(i));
+
+            if(tab.size() > 0){
+                //Contar cuantas cartas hay antes de la carta objetivo
+                int counter = -0;
+                for(int y = tab.size() - 1; y >= 0; y--){
+                    if((tab.getCard(y).getValor() == lessValorCards.get(sortedIndexes.get(i))) && (tab.getCard(y).getSuit().equals(lessValorSuits.get(sortedIndexes.get(i))))){
+                        break;
+                    }
+                    counter++;
+                }
+                beforeCards.add(counter);
+
+            }else{
+                beforeCards.add(-1);
+            }
+        }
+
+        //Determinar que carta se puede despejar
+        boolean canMove = false;
+        int targetID = 0;
+        int minCard = Collections.min(lessValorCards);
+        for(int i = 0; i < 8; i++){
+            if(beforeCards.get(i) != -1){
+                if(beforeCards.get(i) <= (8 - reserve.getSize())){
+                    if(lessValorCards.get(sortedIndexes.get(i)) <= minCard){
+                        targetID = sortedIndexes.get(i);
+                        canMove = true;
+                    }
+                }
+            }
+        }
+
+        if(canMove){
+            data = "5," + (targetID + 1);
+        }
+
+        return data;
+    }
+
+    //Determinar fin de juego a falta de movimientos
+    private void existeMovements(){
+        String data = "0";
+        //Determinar actividad que se puede realizar
+        data = canMoveReserveToFoundation();
+        if(data.equals("0")){
+            data = canMoveTableauToFoundation();
+            if(data.equals("0")){
+                data = clearTableauToNextCard();
+                if(data.equals("0")){
+                    data = cardMustBeMovedToReserve();
+                    if(data.equals("0")){
+                        data = cardMustBeMovedToTableau();
+                        if(data.equals("0")){
+                            setGameOver();
+                        }
+                    }
+                }
+            }
+        }
     }
 }
