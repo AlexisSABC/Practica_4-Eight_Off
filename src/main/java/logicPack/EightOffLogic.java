@@ -29,7 +29,8 @@ public class EightOffLogic {
         tableaus = new TableauDeck();
         reserve = new Reserve();
         foundations = new FoundationDeck();
-        savedActions = new Stack<>(300);
+        savedActions = new Stack<>(400);
+        gameRecord = new DoubleList<>();
         gameOver = false;
 
         //Inicializar cartas en tableau y reserva
@@ -136,15 +137,21 @@ public class EightOffLogic {
                 //Determinar si se pueden mover las cartas al tableau destination
                 Tableau destinyTableau = tableaus.getTableau(destination);
                 if(tableaus.getTableau(destination).getCards().size() == 0){
+                    //Obtener ultima por si las dudas
+                    Card moved = tableau.getCard(tableau.size() - 1);
+
                     //Mover los elementos en secuencia encontrados
                     for(int i = 0 ; i < secuence; i++){
-                        Card moved = tableau.removeCard(newIndex);
-                        destinyTableau.addCard(moved);
-
-                        //Guardar datos de accion
-                        String actionData = origin + ":" + destination + ":" + secuence;
-                        savedActions.push(1 + "," + actionData);
+                        destinyTableau.addCard(tableau.removeCard(newIndex));
                     }
+
+                    //Guardar datos de accion
+                    String actionData = origin + ":" + destination + ":" + secuence;
+                    savedActions.push(1 + "," + actionData);
+
+                    //Guardar al historial
+                    String recordData = "1," + origin + "," + destination + "," + secuence + "," + moved;
+                    gameRecord.addEnd(recordData);
                 }else{
                     //Tomar las cartas principales
                     Card originCard = tableau.getCard(newIndex);
@@ -152,14 +159,21 @@ public class EightOffLogic {
 
                     //Verificar si las cartas se pueden colocar en el destino
                     if((destinyCard.compareTo(originCard) == 1) && (destinyCard.getSuit().equals(originCard.getSuit()))){
+                        //Obtener la ultima carta por si las dudas
+                        Card moved = tableau.getCard(tableau.size() - 1);
+
                         //Mover los elementos en secuencia encontrados
                         for(int i = 0 ; i < secuence; i++){
                             destinyTableau.addCard(tableau.removeCard(newIndex));
-
-                            //Guardar datos de accion
-                            String actionData = origin + ":" + destination + ":" + secuence;
-                            savedActions.push(1 + "," + actionData);
                         }
+
+                        //Guardar datos de accion
+                        String actionData = origin + ":" + destination + ":" + secuence;
+                        savedActions.push(1 + "," + actionData);
+
+                        //Guardar historial
+                        String recordData = "1," + origin + "," + destination + "," + secuence + "," + moved;
+                        gameRecord.addEnd(recordData);
                     }
                 }
             }
@@ -345,6 +359,8 @@ public class EightOffLogic {
 
         //Recuperar los datos de la ultima accion
         String actionData = savedActions.pop();
+        String recordData = "";
+        Card card = null;
 
         //Decodificar y deshacer accion si no es nulo
         if(actionData != null){
@@ -362,10 +378,14 @@ public class EightOffLogic {
 
                     //Mover cartas del destino al origen
                     int newIndex1 = tableaus.getTableau(destination1).size() - secuencie1;
+                    card = tableaus.getTableau(destination1).getCard(newIndex1);
                     for(int i = 0; i < secuencie1; i++){
                         tableaus.getTableau(origin1).addCard(tableaus.getTableau(destination1).removeCard(newIndex1));
                     }
 
+                    //Guardar datos en Historial
+                    recordData = "6," + origin1 + "," + destination1 + "," + secuencie1 + "," + card;
+                    gameRecord.addEnd(recordData);
                     break;
 
                 case "2": //Reserve a Tableau
@@ -375,7 +395,12 @@ public class EightOffLogic {
                     int destination2 = Integer.parseInt(data2[1]);
 
                     //Mover cartas de destino a origen
-                    tableaus.getTableau(origin2).addCard(reserve.remove(destination2));
+                    card = reserve.remove(destination2);
+                    tableaus.getTableau(origin2).addCard(card);
+
+                    //Guardar datos de historial
+                    recordData = "7," + origin2 + "," + destination2 + "," + card;
+                    gameRecord.addEnd(recordData);
                     break;
 
                 case "3": //Tableau a Reserve
@@ -385,7 +410,12 @@ public class EightOffLogic {
                     int destination3 = Integer.parseInt(data3[1]);
 
                     //Mover cartas de destino a origen
-                    reserve.add(tableaus.getTableau(destination3).removeLastCard(), origin3);
+                    card = tableaus.getTableau(destination3).removeLastCard();
+                    reserve.add(card, origin3);
+
+                    //Guardar datos de historial
+                    recordData = "8," + origin3 + "," + destination3 + "," + card;
+                    gameRecord.addEnd(recordData);
                     break;
 
                 case "4": //Foundation a Tableau
@@ -402,7 +432,12 @@ public class EightOffLogic {
                     }
 
                     //Mover cartas de destino a origen
-                    tableaus.getTableau(origin4).addCard(f1.removeLastCard());
+                    card = f1.removeLastCard();
+                    tableaus.getTableau(origin4).addCard(card);
+
+                    //Guardar datos de historial
+                    recordData = "9," + origin4 + "," + card + "," + f1.getSuit();
+                    gameRecord.addEnd(recordData);
                     break;
 
                 case "5": //Foundation a Reserve
@@ -419,7 +454,12 @@ public class EightOffLogic {
                     }
 
                     //Mover cartas de destino a origen
-                    reserve.add(f2.removeLastCard(), origin5);
+                    card = f2.removeLastCard();
+                    reserve.add(card, origin5);
+
+                    //Guardar datos de historial
+                    recordData = "10," + origin5 + "," + card + "," + f2.getSuit();
+                    gameRecord.addEnd(recordData);
                     break;
             }
         }
@@ -660,6 +700,7 @@ public class EightOffLogic {
             Tableau tab = tableaus.getTableau(i);
             if(tab.size() == 0){
                 lessValorCards.add(0);
+                lessValorSuits.add("0");
             }else{
                 int lessValor = 100;
                 String lessSuit = "";
@@ -688,12 +729,18 @@ public class EightOffLogic {
 
             if(tab.size() > 0){
                 //Contar cuantas cartas hay antes de la carta objetivo
-                int counter = -0;
-                for(int y = tab.size() - 1; y >= 0; y--){
-                    if((tab.getCard(y).getValor() == lessValorCards.get(sortedIndexes.get(i))) && (tab.getCard(y).getSuit().equals(lessValorSuits.get(sortedIndexes.get(i))))){
-                        break;
+                int counter = 0;
+                if(tab.size() == 1){
+                    counter = 1;
+                }else{
+                    for(int y = tab.size() - 1; y >= 0; y--){
+                        if(tab.getCard(y).getValor() == lessValorCards.get(sortedIndexes.get(i))){
+                            if(tab.getCard(y).getSuit().equals(lessValorSuits.get(sortedIndexes.get(i)))){
+                                break;
+                            }
+                        }
+                        counter++;
                     }
-                    counter++;
                 }
                 beforeCards.add(counter);
 
@@ -743,6 +790,250 @@ public class EightOffLogic {
                     }
                 }
             }
+        }
+    }
+
+    //Devolver historial
+    public DoubleList<String> getRecord(){
+        return gameRecord;
+    }
+
+    //Decodificar etiqueta
+    public String getTag(int index){
+        String tag = "";
+
+        //Datos e ID de accion
+        String[] data = gameRecord.get(index).split(",");
+
+        if((Integer.parseInt(data[0]) == 1) || (Integer.parseInt(data[0])) == 6){
+            if(Integer.parseInt(data[3]) == 1){
+                if(Integer.parseInt(data[0]) == 1){
+                    tag = data[4] + " movido a Tab " + (Integer.parseInt(data[2]) + 1);
+                }else{
+                    tag = "(D) " + data[4] + " movido a Tab " + (Integer.parseInt(data[2]) + 1);
+                }
+            }else{
+                if(Integer.parseInt(data[0]) == 1){
+                    tag = "Cartas movidas a Tab " + (Integer.parseInt(data[2]) + 1);
+                }else{
+                    tag = "(D) Cartas movidas a Tab " + (Integer.parseInt(data[2]) + 1);
+                }
+            }
+
+        }else if((Integer.parseInt(data[0]) == 2) || (Integer.parseInt(data[0])) == 8){
+            if(Integer.parseInt(data[0]) == 2){
+                tag = data[3] + " movido a Res " + (Integer.parseInt(data[2]) + 1);
+            }else{
+                tag = "(D) " + data[3] + " movido a Tab " + (Integer.parseInt(data[2]) + 1);
+            }
+
+        }else if((Integer.parseInt(data[0]) == 3) || (Integer.parseInt(data[0])) == 7){
+            if(Integer.parseInt(data[0]) == 3){
+                tag = data[3] + " movido a Tab " + (Integer.parseInt(data[2]) + 1);
+            }else{
+                tag = "(D) " + data[3] + " movido a Res " + (Integer.parseInt(data[2]) + 1);
+            }
+
+        }else if(Integer.parseInt(data[0]) == 4){
+            tag = data[2] + " movido a Found";
+
+        }else if(Integer.parseInt(data[0]) == 5){
+            tag = data[2] + " movido a Found";
+
+        }else if(Integer.parseInt(data[0]) == 9){
+            tag = "(D) " + data[2] + " movido a Tab " + (Integer.parseInt(data[1]) + 1);
+
+        }else if(Integer.parseInt(data[0]) == 10){
+            tag = "(D) " + data[2] + " movido a Res " + (Integer.parseInt(data[1]) + 1);
+        }
+
+        return tag;
+    }
+
+    //Deshacer accion
+    public void undoRecordAction(int actionIndex){
+        //Datos e ID de accion
+        String[] data = gameRecord.get(actionIndex).split(",");
+        Foundation f = null;
+
+        //Decodificar accion
+        switch(Integer.parseInt(data[0])){
+            case 1:
+                //Mover cartas del destino al origen
+                int newIndex1 = tableaus.getTableau(Integer.parseInt(data[2])).size() - Integer.parseInt(data[3]);
+                for(int i = 0; i < Integer.parseInt(data[3]); i++){
+                    tableaus.getTableau(Integer.parseInt(data[1])).addCard(tableaus.getTableau(Integer.parseInt(data[2])).removeCard(newIndex1));
+                }
+                break;
+
+            case 2:
+                //Mover carta de Reserva a Tableau
+                tableaus.getTableau(Integer.parseInt(data[1])).addCard(reserve.remove(Integer.parseInt(data[2])));
+                break;
+
+            case 3:
+                //Mover cartas de Tableau a Reserva
+                reserve.add(tableaus.getTableau(Integer.parseInt(data[2])).removeLastCard(), Integer.parseInt(data[1]));
+                break;
+
+            case 4:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                //Mover cartas de destino a origen
+                tableaus.getTableau(Integer.parseInt(data[1])).addCard(f.removeLastCard());
+                break;
+
+            case 5:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                //Mover cartas de destino a origen
+                reserve.add(f.removeLastCard(), Integer.parseInt(data[1]));
+                break;
+
+            case 6:
+                int newIndex2 = tableaus.getTableau(Integer.parseInt(data[1])).size() - Integer.parseInt(data[3]);
+                for(int i = 0; i < Integer.parseInt(data[3]); i++){
+                    tableaus.getTableau(Integer.parseInt(data[2])).addCard(tableaus.getTableau(Integer.parseInt(data[1])).removeCard(newIndex2));
+                }
+                break;
+
+            case 7:
+                reserve.add(tableaus.getTableau(Integer.parseInt(data[1])).removeLastCard(), Integer.parseInt(data[2]));
+                break;
+
+            case 8:
+                tableaus.getTableau(Integer.parseInt(data[2])).addCard(reserve.remove(Integer.parseInt(data[1])));
+                break;
+
+            case 9:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                f.add(tableaus.getTableau(Integer.parseInt(data[1])).removeLastCard());
+                break;
+
+            case 10:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                f.add(reserve.remove(Integer.parseInt(data[1])));
+                break;
+        }
+    }
+
+    //Reacer accion
+    public void redoRecordAction(int actionIndex){
+        //Datos e ID de accion
+        String[] data = gameRecord.get(actionIndex).split(",");
+        Foundation f = null;
+
+        //Decodificar accion
+        switch(Integer.parseInt(data[0])){
+            case 1:
+                //Mover cartas del destino al origen
+                int newIndex1 = tableaus.getTableau(Integer.parseInt(data[2])).size() - Integer.parseInt(data[3]);
+                for(int i = 0; i < Integer.parseInt(data[3]); i++){
+                    tableaus.getTableau(Integer.parseInt(data[2])).addCard(tableaus.getTableau(Integer.parseInt(data[1])).removeCard(newIndex1));
+                }
+                break;
+
+            case 2:
+                reserve.add(tableaus.getTableau(Integer.parseInt(data[1])).removeLastCard(), Integer.parseInt(data[2]));
+                break;
+
+            case 3:
+                tableaus.getTableau(Integer.parseInt(data[2])).addCard(reserve.remove(Integer.parseInt(data[1])));
+                break;
+
+            case 4:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                //Mover cartas de destino a origen
+                f.add(tableaus.getTableau(Integer.parseInt(data[1])).removeLastCard());
+                break;
+
+            case 5:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                //Mover
+                f.add(reserve.remove(Integer.parseInt(data[1])));
+                break;
+
+            case 6:
+                int newIndex2 = tableaus.getTableau(Integer.parseInt(data[2])).size() - Integer.parseInt(data[3]);
+                for(int i = 0; i < Integer.parseInt(data[3]); i++){
+                    tableaus.getTableau(Integer.parseInt(data[1])).addCard(tableaus.getTableau(Integer.parseInt(data[2])).removeCard(newIndex2));
+                }
+                break;
+
+            case 7:
+                tableaus.getTableau(Integer.parseInt(data[1])).addCard(reserve.remove(Integer.parseInt(data[2])));
+                break;
+
+            case 8:
+                reserve.add(tableaus.getTableau(Integer.parseInt(data[1])).removeLastCard(), Integer.parseInt(data[2]));
+                break;
+
+            case 9:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                tableaus.getTableau(Integer.parseInt(data[1])).addCard(f.removeLastCard());
+                break;
+
+            case 10:
+                //Obtener foundation
+                for(int i = 0; i < 4; i++){
+                    if(foundations.getFoundations().get(i).getSuit().equals(data[3])){
+                        f = foundations.getFoundations().get(i);
+                    }
+                }
+
+                reserve.add(f.removeLastCard(), Integer.parseInt(data[1]));
+                break;
+        }
+    }
+
+    //Establecer estado de juego
+    public void setGameStatus(int actionIndex){
+        //Determinar acciones a eliminar
+        int toDetele = gameRecord.size() - actionIndex;
+
+        //Eliminar elementos de lista
+        for(int i = 0; i < toDetele; i++){
+            gameRecord.removeEnd();
         }
     }
 }

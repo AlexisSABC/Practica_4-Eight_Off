@@ -95,4 +95,32 @@ public class DoubleList<T> {
 
         return allData;
     }
+
+    //Obtener longitud
+    public int size(){
+        int size = 0;
+
+        DoubleNode<T> n = start;
+        while (n != null) {
+            size++;
+            n = n.getNext();
+        }
+
+        return size;
+    }
+
+    //Obtener elementos especifico
+    public T get(int index){
+        T item = null;
+
+        if((index >= 0) && (index < size())){
+            DoubleNode<T> n = start;
+            for(int i = 0; i < index; i++){
+                n = n.getNext();
+            }
+            item = n.getData();
+        }
+
+        return item;
+    }
 }

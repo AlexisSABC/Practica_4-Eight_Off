@@ -1,5 +1,6 @@
 package guiPack;
 
+import collectionsPack.DoubleList;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -24,6 +25,7 @@ public class BuildAllGame extends BuildGameWindow {
     private Button actionCButton;
     private Button actionDButton;
     private Button actionEButton;
+    private Button actionCancelButton;
 
     private Label bTableausLabel;
     private Label bTOriginLabel;
@@ -62,9 +64,11 @@ public class BuildAllGame extends BuildGameWindow {
     private Button setButton;
     private Button cancelButton;
 
-    //Contador de historial seleccionado
+    //Contador y controles de historial seleccionado
     private int selectedCounter;
     private int historyCounter;
+    private boolean isUndoing;
+    private boolean isRedoing;
 
     //Constantes de estilo
     private final String SelectedStyle = "-fx-background-color: rgba(255,255,255);"
@@ -83,6 +87,9 @@ public class BuildAllGame extends BuildGameWindow {
         //Colecciones
         recordOptions = new ArrayList<>();
         selectedCounter = 0;
+        historyCounter = 0;
+        isRedoing = false;
+        isUndoing = false;
 
         //Inicializar menus
         buildMainMenu();
@@ -93,9 +100,6 @@ public class BuildAllGame extends BuildGameWindow {
         buildTabToFound();
         buildResvToFound();
         buildRecordMenu();
-
-        hideMainMenu();
-        showRecordMenu();
     }
 
     //Ventana menu principal
@@ -138,7 +142,15 @@ public class BuildAllGame extends BuildGameWindow {
 
         recordButton.setOnAction(e -> {
             hideMainMenu();
+            isUndoing = false;
+            isRedoing = true;
+
+            updateRecordList();
             showRecordMenu();
+            for(int i = 0; i < 4; i++){
+                recordOptions.get(i).setStyle(NormalStyle);
+            }
+            recordOptions.get(0).setStyle(SelectedStyle);
         });
     }
 
@@ -165,22 +177,27 @@ public class BuildAllGame extends BuildGameWindow {
         upButton = new ButtonBase(12, 100, 1075, 50).getButton();
         upButton.setFont(Font.font("Arial", FontWeight.BOLD, 24));
         upButton.setText("🔺\n🔺");
+        upButton.setVisible(false);
 
         downButton = new ButtonBase(12, 100, 1075, 180).getButton();
         downButton.setFont(Font.font("Arial", FontWeight.BOLD, 24));
         downButton.setText("🔻\n🔻");
+        downButton.setVisible(false);
 
         setButton = new ButtonBase(280, 40, 850, 320).getButton();
         setButton.setText("Actualizar");
+        setButton.setVisible(false);
 
         cancelButton = new ButtonBase(280, 40, 850, 380).getButton();
         cancelButton.setText("Cancelar");
+        cancelButton.setVisible(false);
 
         //Etiquetas
         for(int i = 0; i < 4; i++){
             Button view = new ButtonBase(220, 50, 850, 50 + (i * 60)).getButton();
-            view.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+            view.setFont(Font.font("Arial", FontWeight.BOLD, 16));
             view.setText("Vacio");
+            view.setVisible(false);
 
             root.getChildren().add(view);
             recordOptions.add(view);
@@ -188,31 +205,90 @@ public class BuildAllGame extends BuildGameWindow {
         recordOptions.get(0).setStyle(SelectedStyle);
 
         upButton.setOnAction(e -> {
-            if((selectedCounter - 1) >= 0){
-                selectedCounter--;
-                recordOptions.get(selectedCounter).setStyle(SelectedStyle);
+            boolean update = false;
+            if(isRedoing == false){
+                update = true;
+                isRedoing = true;
+                isUndoing = false;
+            }else{
+                if((historyCounter + 1) <= (gameLogic.getRecord().size() - 1)){
+                    historyCounter++;
+                    update = true;
 
-                recordOptions.get(selectedCounter + 1).setStyle(NormalStyle);
+                    if((selectedCounter - 1) >= 0){
+                        recordOptions.get(selectedCounter).setStyle(NormalStyle);
+                        selectedCounter--;
+                        recordOptions.get(selectedCounter).setStyle(SelectedStyle);
+                    }else{
+                        riseInRecords();
+                    }
+                }
+            }
+
+            if(update){
+                //Actualizar tablero
+                gameLogic.redoRecordAction(historyCounter);
+                updateVisualFoundation();
+                updateVisualTableau();
+                updateVisualReserve();
             }
         });
 
         downButton.setOnAction(e -> {
-            if((selectedCounter + 1) < 4){
-                selectedCounter++;
-                recordOptions.get(selectedCounter).setStyle(SelectedStyle);
+            boolean update = false;
+            if(isUndoing == false){
+                update = true;
+                isUndoing = true;
+                isRedoing = false;
+            }else{
+                if((historyCounter - 1) >= 0){
+                    historyCounter--;
+                    update = true;
+                }
 
-                recordOptions.get(selectedCounter - 1).setStyle(NormalStyle);
+                if((selectedCounter + 1) <= (gameLogic.getRecord().size() - 1)){
+                    if((selectedCounter + 1) < 4){
+                        recordOptions.get(selectedCounter).setStyle(NormalStyle);
+                        selectedCounter++;
+                        recordOptions.get(selectedCounter).setStyle(SelectedStyle);
+                    }else{
+                        lowerInRecords();
+                    }
+                }
+            }
+
+            if(update){
+                //Actualizar tablero
+                gameLogic.undoRecordAction(historyCounter);
+                updateVisualFoundation();
+                updateVisualTableau();
+                updateVisualReserve();
             }
         });
 
         setButton.setOnAction(e -> {
             hideRecordMenu();
             showMainMenu();
+
+            //Establecer nuevo estado de juego
+            gameLogic.setGameStatus(historyCounter);
         });
 
         cancelButton.setOnAction(e -> {
             hideRecordMenu();
             showMainMenu();
+
+            //Deshacer acciones
+            if(gameLogic.getRecord().size() > 0){
+                if((historyCounter + 1) <= (gameLogic.getRecord().size() - 1)){
+                    for(int i = historyCounter; i < gameLogic.getRecord().size(); i++){
+                        gameLogic.redoRecordAction(i);
+                    }
+                    updateVisualFoundation();
+                    updateVisualTableau();
+                    updateVisualReserve();
+                }
+            }
         });
 
         root.getChildren().addAll(upButton, downButton, setButton, cancelButton);
@@ -220,9 +296,12 @@ public class BuildAllGame extends BuildGameWindow {
 
     //Mostrar menu de historial
     private void showRecordMenu(){
-        upButton.setVisible(true);
-        downButton.setVisible(true);
-        setButton.setVisible(true);
+        if(gameLogic.getRecord().size() > 0){
+            upButton.setVisible(true);
+            downButton.setVisible(true);
+            setButton.setVisible(true);
+        }
+
         cancelButton.setVisible(true);
         for(int i = 0; i < 4; i++){
             recordOptions.get(i).setVisible(true);
@@ -267,8 +346,12 @@ public class BuildAllGame extends BuildGameWindow {
         actionEButton.setText("Reserve > Foundation");
         actionEButton.setVisible(false);
 
+        actionCancelButton = new ButtonBase(280, 40, 850, 480).getButton();
+        actionCancelButton.setText("Cancelar");
+        actionCancelButton.setVisible(false);
+
         root.getChildren().add(actionsLabel);
-        root.getChildren().addAll(actionAButton, actionBButton, actionCButton, actionDButton, actionEButton);
+        root.getChildren().addAll(actionAButton, actionBButton, actionCButton, actionDButton, actionEButton, actionCancelButton);
 
         //Asignar eventos
         actionAButton.setOnAction(e -> {
@@ -295,6 +378,11 @@ public class BuildAllGame extends BuildGameWindow {
             hideMovesMenu();
             showResvToFound();
         });
+
+        actionCancelButton.setOnAction(e -> {
+            hideMovesMenu();
+            showMainMenu();
+        });
     }
 
     //Ocultar menu principal
@@ -305,6 +393,7 @@ public class BuildAllGame extends BuildGameWindow {
         actionCButton.setVisible(false);
         actionDButton.setVisible(false);
         actionEButton.setVisible(false);
+        actionCancelButton.setVisible(false);
     }
 
     //Mostrar menu principal
@@ -315,6 +404,7 @@ public class BuildAllGame extends BuildGameWindow {
         actionCButton.setVisible(true);
         actionDButton.setVisible(true);
         actionEButton.setVisible(true);
+        actionCancelButton.setVisible(true);
     }
 
     //Construir componentes de evento "Tableau to Tableau"
@@ -680,6 +770,41 @@ public class BuildAllGame extends BuildGameWindow {
             hintWindow.setTitle("Pista - Eight Off");
             hintWindow.setHeaderText(hintMessage);
             hintWindow.showAndWait();
+        }
+    }
+
+    //Actualizar lista de historial
+    private void updateRecordList(){
+        historyCounter = gameLogic.getRecord().size() - 1;
+        selectedCounter = 0;
+
+        //Mostrar los ultimos 4 eventos guardados
+        if(historyCounter >= 0){
+            for(int i = 0 ; i < 4; i++){
+                if((historyCounter - i) < 0){
+                    recordOptions.get(i).setText("Vacio");
+                }else{
+                    recordOptions.get(i).setText(gameLogic.getTag(historyCounter - i));
+                }
+            }
+        }else{
+            for(int i = 0 ; i < 4; i++){
+                recordOptions.get(i).setText("Vacio");
+            }
+        }
+    }
+
+    //Bajar en el historial
+    private void lowerInRecords(){
+        for(int i = 0; i < 4; i++){
+            recordOptions.get(i).setText(gameLogic.getTag(historyCounter + 3 - i));
+        }
+    }
+
+    //Subir en el historial
+    private void riseInRecords(){
+        for(int i = 0; i < 4; i++){
+            recordOptions.get(i).setText(gameLogic.getTag(historyCounter - i));
         }
     }
 }
