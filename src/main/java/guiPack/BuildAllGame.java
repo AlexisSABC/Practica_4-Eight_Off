@@ -1,6 +1,5 @@
 package guiPack;
 
-import collectionsPack.DoubleList;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -69,6 +68,9 @@ public class BuildAllGame extends BuildGameWindow {
     private int historyCounter;
     private boolean isUndoing;
     private boolean isRedoing;
+    private boolean lightFirstTag;
+    private boolean startRedo;
+    private boolean firstActionUnmaked;
 
     //Constantes de estilo
     private final String SelectedStyle = "-fx-background-color: rgba(255,255,255);"
@@ -90,6 +92,9 @@ public class BuildAllGame extends BuildGameWindow {
         historyCounter = 0;
         isRedoing = false;
         isUndoing = false;
+        lightFirstTag = true;
+        startRedo = false;
+        firstActionUnmaked = false;
 
         //Inicializar menus
         buildMainMenu();
@@ -144,13 +149,14 @@ public class BuildAllGame extends BuildGameWindow {
             hideMainMenu();
             isUndoing = false;
             isRedoing = true;
+            lightFirstTag = true;
+            startRedo = false;
 
             updateRecordList();
             showRecordMenu();
             for(int i = 0; i < 4; i++){
                 recordOptions.get(i).setStyle(NormalStyle);
             }
-            recordOptions.get(0).setStyle(SelectedStyle);
         });
     }
 
@@ -205,7 +211,10 @@ public class BuildAllGame extends BuildGameWindow {
         recordOptions.get(0).setStyle(SelectedStyle);
 
         upButton.setOnAction(e -> {
+            upButton.setVisible(true);
+            downButton.setVisible(true);
             boolean update = false;
+
             if(isRedoing == false){
                 update = true;
                 isRedoing = true;
@@ -225,6 +234,18 @@ public class BuildAllGame extends BuildGameWindow {
                 }
             }
 
+            if(historyCounter == (gameLogic.getRecord().size() - 1)){
+                upButton.setVisible(false);
+                downButton.setVisible(true);
+                firstActionUnmaked = true;
+            }else{
+                firstActionUnmaked = false;
+            }
+
+            if((historyCounter == (gameLogic.getRecord().size() - 1)) && (firstActionUnmaked = true)){
+                setButton.setVisible(false);
+            }
+
             if(update){
                 //Actualizar tablero
                 gameLogic.redoRecordAction(historyCounter);
@@ -235,11 +256,21 @@ public class BuildAllGame extends BuildGameWindow {
         });
 
         downButton.setOnAction(e -> {
+            upButton.setVisible(true);
+            setButton.setVisible(true);
+            startRedo = true;
+            firstActionUnmaked = false;
+
             boolean update = false;
             if(isUndoing == false){
                 update = true;
                 isUndoing = true;
                 isRedoing = false;
+                if(lightFirstTag){
+                    recordOptions.get(0).setStyle(SelectedStyle);
+                }
+                lightFirstTag = false;
+
             }else{
                 if((historyCounter - 1) >= 0){
                     historyCounter--;
@@ -255,6 +286,11 @@ public class BuildAllGame extends BuildGameWindow {
                         lowerInRecords();
                     }
                 }
+            }
+
+            if(historyCounter == 0){
+                upButton.setVisible(true);
+                downButton.setVisible(false);
             }
 
             if(update){
@@ -280,13 +316,15 @@ public class BuildAllGame extends BuildGameWindow {
 
             //Deshacer acciones
             if(gameLogic.getRecord().size() > 0){
-                if((historyCounter + 1) <= (gameLogic.getRecord().size() - 1)){
-                    for(int i = historyCounter; i < gameLogic.getRecord().size(); i++){
-                        gameLogic.redoRecordAction(i);
+                if(startRedo){
+                    if(firstActionUnmaked == false){
+                        for(int i = historyCounter; i < gameLogic.getRecord().size(); i++){
+                            gameLogic.redoRecordAction(i);
+                        }
+                        updateVisualFoundation();
+                        updateVisualTableau();
+                        updateVisualReserve();
                     }
-                    updateVisualFoundation();
-                    updateVisualTableau();
-                    updateVisualReserve();
                 }
             }
         });
@@ -297,9 +335,7 @@ public class BuildAllGame extends BuildGameWindow {
     //Mostrar menu de historial
     private void showRecordMenu(){
         if(gameLogic.getRecord().size() > 0){
-            upButton.setVisible(true);
             downButton.setVisible(true);
-            setButton.setVisible(true);
         }
 
         cancelButton.setVisible(true);
